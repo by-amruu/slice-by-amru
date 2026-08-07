@@ -1,0 +1,1 @@
+import{_ as e,h as t,o as n,t as r}from"./index-DGSB_qj8.js";var i={};function a(r,i){let a=e(`RouterView`);return t(),n(a)}var o=r(i,[[`render`,a]]);export{o as default};
