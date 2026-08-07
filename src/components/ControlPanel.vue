@@ -26,17 +26,6 @@
       </p>
     </div>
 
-    <!-- Stats Section -->
-    <div class="bg-zinc-900 rounded-2xl p-4 border border-zinc-800 space-y-3">
-      <label class="text-zinc-400 text-xs font-medium uppercase tracking-wider">Statistik Grid</label>
-      <div class="grid grid-cols-2 gap-3">
-        <StatCard label="Potongan" :value="String(sliceCount)" />
-        <StatCard label="Baris" :value="String(rowCount)" />
-        <StatCard label="Kolom" value="3" />
-        <StatCard label="Piksel" value="1080×1440" />
-      </div>
-    </div>
-
     <!-- Caption Input -->
     <div class="bg-zinc-900 rounded-2xl p-4 border border-zinc-800 space-y-2">
       <label class="text-zinc-400 text-xs font-medium uppercase tracking-wider">Caption</label>
@@ -77,7 +66,7 @@
       <button
         @click="handleDownload"
         :disabled="!hasSlices || downloadStatus === 'zipping'"
-        class="relative w-full py-3 rounded-xl font-semibold text-sm transition-all duration-200 overflow-hidden disabled:opacity-40 disabled:cursor-not-allowed group border-2"
+        class="relative w-full py-3.5 rounded-2xl font-semibold text-sm transition-all duration-300 overflow-hidden disabled:opacity-40 disabled:cursor-not-allowed group border-2"
         :class="downloadStatus === 'done'
           ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
           : downloadStatus === 'error'
@@ -123,40 +112,6 @@
         Format: JPG 1080×1440px · Dikemas dalam .zip
       </p>
     </div>
-
-    <!-- Publish Button -->
-    <button
-      @click="emit('publish')"
-      :disabled="!hasSlices || publishStatus === 'loading'"
-      class="relative w-full py-3.5 rounded-2xl font-semibold text-sm transition-all duration-300 overflow-hidden disabled:opacity-40 disabled:cursor-not-allowed group"
-      :class="publishStatus === 'success'
-        ? 'bg-emerald-600 text-white'
-        : publishStatus === 'error'
-          ? 'bg-red-600/80 text-white'
-          : 'bg-gradient-to-r from-violet-600 to-pink-600 text-white hover:shadow-[0_0_25px_rgba(139,92,246,0.5)]'"
-    >
-      <!-- Shimmer effect -->
-      <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-
-      <span class="relative flex items-center justify-center gap-2">
-        <template v-if="publishStatus === 'loading'">
-          <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-          Mempublish...
-        </template>
-        <template v-else-if="publishStatus === 'success'">
-          <CheckIcon class="w-4 h-4" />
-          Berhasil Dipublish!
-        </template>
-        <template v-else-if="publishStatus === 'error'">
-          <XIcon class="w-4 h-4" />
-          Gagal — Coba Lagi
-        </template>
-        <template v-else>
-          <InstagramIcon class="w-4 h-4" />
-          Publish to Instagram
-        </template>
-      </span>
-    </button>
 
     <!-- Error Message -->
     <p v-if="publishError" class="text-red-400 text-xs text-center">{{ publishError }}</p>

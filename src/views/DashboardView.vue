@@ -1,8 +1,15 @@
 <template>
   <div class="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col overflow-hidden">
 
+    <!-- ── GSAP Animated Ambient Background Orbs ── -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+      <div ref="orb1Ref" class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-violet-600/15 blur-3xl" />
+      <div ref="orb2Ref" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-pink-600/10 blur-3xl" />
+      <div ref="orb3Ref" class="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-indigo-600/15 blur-3xl" />
+    </div>
+
     <!-- ── TOP NAVBAR ── -->
-    <header class="flex-shrink-0 flex items-center justify-between px-6 py-4 border-b border-zinc-800/60 backdrop-blur-sm bg-zinc-950/80 sticky top-0 z-20">
+    <header class="relative z-10 flex-shrink-0 flex items-center justify-between px-6 py-4 border-b border-zinc-800/60 backdrop-blur-sm bg-zinc-950/80 sticky top-0">
       <div class="flex items-center gap-3">
         <!-- Logo mark -->
         <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-pink-600 flex items-center justify-center shadow-lg shadow-violet-500/30">
@@ -104,7 +111,6 @@
           :caption="caption"
           @reslice="reslice"
           @clear-cache="clearCache"
-          @publish="publishToInstagram"
           @caption-change="(v: string) => (caption = v)"
         />
       </aside>
@@ -137,6 +143,7 @@
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted } from 'vue'
 import { gsap } from 'gsap'
 import { useGridStore } from '@/composables/useGridStore'
 import UploadZone from '@/components/UploadZone.vue'
@@ -145,6 +152,44 @@ import ControlPanel from '@/components/ControlPanel.vue'
 import TabSwitch from '@/components/TabSwitch.vue'
 
 const gsapVersion = gsap.version
+const orb1Ref = ref<HTMLElement | null>(null)
+const orb2Ref = ref<HTMLElement | null>(null)
+const orb3Ref = ref<HTMLElement | null>(null)
+
+onMounted(() => {
+  if (orb1Ref.value) {
+    gsap.to(orb1Ref.value, {
+      x: 80,
+      y: 60,
+      scale: 1.2,
+      duration: 8,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut'
+    })
+  }
+  if (orb2Ref.value) {
+    gsap.to(orb2Ref.value, {
+      scale: 1.3,
+      opacity: 0.6,
+      duration: 6,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut'
+    })
+  }
+  if (orb3Ref.value) {
+    gsap.to(orb3Ref.value, {
+      x: -90,
+      y: -70,
+      scale: 1.15,
+      duration: 10,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut'
+    })
+  }
+})
 
 const {
   uploadedFile,
@@ -162,7 +207,6 @@ const {
   handleFileSelect,
   reslice,
   clearCache,
-  publishToInstagram,
   setTab,
 } = useGridStore()
 

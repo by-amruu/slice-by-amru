@@ -57,7 +57,6 @@ const emit = defineEmits<{
 
 const tabs = [
   { id: 'feed' as PreviewTab, label: 'Feed', icon: GridIcon },
-  { id: 'reels' as PreviewTab, label: 'Reels', icon: ReelsIcon },
 ]
 
 const activePill = ref<HTMLElement | null>(null)
