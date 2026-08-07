@@ -16,8 +16,8 @@
           <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="white" stroke="none"/></svg>
         </div>
         <div>
-          <h1 class="text-sm font-bold text-zinc-100 leading-none">Grid Layouter</h1>
-          <p class="text-[10px] text-zinc-500 mt-0.5">Instagram Post Planner</p>
+          <h1 class="text-sm font-bold text-zinc-100 leading-none">Slice by Amru</h1>
+          <p class="text-[10px] text-zinc-500 mt-0.5">Instagram Grid Slicer (Gratis kuy!)</p>
         </div>
       </div>
 
