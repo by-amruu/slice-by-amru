@@ -1,1 +1,0 @@
-import{_ as e,c as t,t as n,y as r}from"./index-FUuA-S-Q.js";var i={};function a(n,i){let a=r(`RouterView`);return e(),t(a)}var o=n(i,[[`render`,a]]);export{o as default};
