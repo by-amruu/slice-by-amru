@@ -1,20 +1,20 @@
 <template>
-  <div class="flex bg-zinc-900/50 rounded-2xl p-1 gap-1 border border-zinc-800">
+  <div class="flex bg-white p-1 gap-1 border-4 border-black brutal-shadow-sm">
     <button
       v-for="tab in tabs"
       :key="tab.id"
       :id="`tab-${tab.id}`"
       @click="handleTabClick(tab.id)"
-      class="relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-colors duration-200 flex-1 justify-center"
+      class="relative flex items-center gap-2 px-6 py-2 text-sm font-black transition-colors duration-100 flex-1 justify-center uppercase tracking-wide"
       :class="activeTab === tab.id
-        ? 'text-white'
-        : 'text-zinc-500 hover:text-zinc-300'"
+        ? 'text-black'
+        : 'text-gray-500 hover:text-black'"
     >
       <!-- Animated background pill -->
       <span
         v-if="activeTab === tab.id"
         ref="activePill"
-        class="absolute inset-0 rounded-xl bg-gradient-to-r from-violet-600 to-pink-600 opacity-90"
+        class="absolute inset-0 bg-[#FF90E8] border-2 border-black"
       />
       <span class="relative z-10 flex items-center gap-1.5">
         <component :is="tab.icon" class="w-4 h-4" />
@@ -31,19 +31,9 @@ import type { PreviewTab } from '@/types'
 
 // Inline SVG icon components
 const GridIcon = {
-  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-    <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
-    <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
-  </svg>`
-}
-const ReelsIcon = {
-  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-    <rect x="5" y="2" width="14" height="20" rx="2"/>
-    <circle cx="12" cy="12" r="3"/>
-    <line x1="12" y1="2" x2="12" y2="6"/>
-    <line x1="12" y1="18" x2="12" y2="22"/>
-    <line x1="5" y1="12" x2="8" y2="12"/>
-    <line x1="16" y1="12" x2="19" y2="12"/>
+  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
+    <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+    <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
   </svg>`
 }
 
@@ -71,8 +61,8 @@ watch(() => props.activeTab, async () => {
   await nextTick()
   if (activePill.value) {
     gsap.fromTo(activePill.value,
-      { scaleX: 0.7, opacity: 0 },
-      { scaleX: 1, opacity: 0.9, duration: 0.3, ease: 'back.out(1.7)' }
+      { scaleX: 0.8, opacity: 0, x: -10 },
+      { scaleX: 1, opacity: 1, x: 0, duration: 0.2, ease: 'power2.out' }
     )
   }
 })

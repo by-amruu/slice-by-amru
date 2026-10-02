@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');
 @import "tailwindcss";
 
 @layer base {
@@ -16,23 +16,65 @@
   }
 
   body {
-    background-color: #09090b; /* zinc-950 */
-    color: #f4f4f5; /* zinc-100 */
-    overflow: hidden;
+    background-color: #E8E8E8; /* bright neutral background */
+    color: #000000;
   }
 
   ::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
+    width: 8px;
+    height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: transparent;
+    background: #E8E8E8;
+    border-left: 2px solid #000;
   }
   ::-webkit-scrollbar-thumb {
-    background: #3f3f46;
-    border-radius: 9999px;
+    background: #FF90E8;
+    border: 2px solid #000;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #52525b;
+    background: #FF66D8;
+  }
+}
+
+@layer utilities {
+  .brutal-border {
+    border-width: 4px;
+    border-color: #000;
+  }
+  .brutal-shadow {
+    box-shadow: 6px 6px 0px 0px rgba(0,0,0,1);
+  }
+  .brutal-shadow-sm {
+    box-shadow: 3px 3px 0px 0px rgba(0,0,0,1);
+  }
+  .brutal-shadow-hover {
+    transition: all 150ms ease;
+  }
+  .brutal-shadow-hover:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 4px 4px 0px 0px rgba(0,0,0,1);
+  }
+  .brutal-shadow-active:active {
+    transform: translate(6px, 6px);
+    box-shadow: none;
+  }
+  .brutal-btn {
+    border-width: 4px;
+    border-color: #000;
+    box-shadow: 6px 6px 0px 0px rgba(0,0,0,1);
+    font-weight: 700;
+    padding: 0.5rem 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    transition: all 150ms ease;
+  }
+  .brutal-btn:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 4px 4px 0px 0px rgba(0,0,0,1);
+  }
+  .brutal-btn:active {
+    transform: translate(6px, 6px);
+    box-shadow: none;
   }
 }

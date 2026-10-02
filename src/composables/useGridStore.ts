@@ -1,12 +1,11 @@
 import { ref, computed } from 'vue'
 import { useImageSlicer } from '@/composables/useImageSlicer'
 import { supabase } from '@/utils/supabase'
-import type { GridSlice, PreviewTab, PublishStatus, PublishPayload } from '@/types'
+import type { GridSlice, PreviewTab, PublishStatus, PublishPayload, DpiOption, ImageFormat, SlicerMode } from '@/types'
 
 /**
  * Central state store untuk Dashboard —
  * mengelola upload, slicing, tab aktif, dan publish.
- * Rasio output selalu 4:5 (1080×1440px).
  */
 export function useGridStore() {
   const { slices, isSlicing, error: sliceError, resolutionWarning, sliceImage, clearSlices } = useImageSlicer()
@@ -18,10 +17,18 @@ export function useGridStore() {
   const publishError = ref<string | null>(null)
   const caption = ref('')
 
+  const targetDpi = ref<DpiOption>(150)
+  const targetFormat = ref<ImageFormat>('jpg')
+  const slicerMode = ref<SlicerMode>('split')
+
   const hasSlices = computed(() => slices.value.length > 0)
   const rowCount = computed(() => {
     if (!slices.value.length) return 0
     return Math.max(...slices.value.map((s: GridSlice) => s.row)) + 1
+  })
+  const colCount = computed(() => {
+    if (!slices.value.length) return slicerMode.value === 'split' ? 3 : 1
+    return Math.max(...slices.value.map((s: GridSlice) => s.col)) + 1
   })
 
   function clearCache() {
@@ -42,13 +49,34 @@ export function useGridStore() {
     uploadedFile.value = file
     previewUrl.value = URL.createObjectURL(file)
 
-    // Langsung slice otomatis
-    await sliceImage(file)
+    // Langsung slice otomatis dengan DPI, Format, dan Mode terpilih
+    await sliceImage(file, targetDpi.value, targetFormat.value, slicerMode.value)
   }
 
   async function reslice() {
     if (!uploadedFile.value) return
-    await sliceImage(uploadedFile.value)
+    await sliceImage(uploadedFile.value, targetDpi.value, targetFormat.value, slicerMode.value)
+  }
+
+  async function setDpi(dpi: DpiOption) {
+    targetDpi.value = dpi
+    if (uploadedFile.value) {
+      await reslice()
+    }
+  }
+
+  async function setFormat(format: ImageFormat) {
+    targetFormat.value = format
+    if (uploadedFile.value) {
+      await reslice()
+    }
+  }
+
+  async function setSlicerMode(mode: SlicerMode) {
+    slicerMode.value = mode
+    if (uploadedFile.value) {
+      await reslice()
+    }
   }
 
   async function publishToInstagram() {
@@ -96,15 +124,22 @@ export function useGridStore() {
     publishStatus,
     publishError,
     caption,
+    targetDpi,
+    targetFormat,
+    slicerMode,
     slices,
     isSlicing,
     sliceError,
     resolutionWarning,
     hasSlices,
     rowCount,
+    colCount,
     handleFileSelect,
     reslice,
     clearCache,
+    setDpi,
+    setFormat,
+    setSlicerMode,
     publishToInstagram,
     setTab,
   }

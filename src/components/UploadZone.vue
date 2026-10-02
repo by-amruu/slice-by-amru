@@ -1,13 +1,13 @@
 <template>
-  <div class="flex flex-col gap-4 h-full">
+  <div class="flex flex-col gap-4 h-full font-inter">
     <!-- Drop Zone -->
     <div
       ref="dropZoneRef"
-      class="relative flex-1 min-h-0 rounded-2xl border-2 border-dashed transition-all duration-300 cursor-pointer group overflow-hidden"
+      class="relative flex-1 min-h-0 brutal-border transition-transform duration-100 cursor-pointer group overflow-hidden"
       :class="[
         isDragging
-          ? 'border-violet-500 bg-violet-500/10 shadow-[0_0_30px_rgba(139,92,246,0.3)]'
-          : 'border-zinc-700 bg-zinc-900/50 hover:border-violet-600/60 hover:bg-violet-500/5'
+          ? 'bg-[#FFC72C] translate-x-1 translate-y-1'
+          : 'bg-white brutal-shadow-sm hover:-translate-y-1 hover:brutal-shadow'
       ]"
       @dragover.prevent="onDragOver"
       @dragleave="onDragLeave"
@@ -18,7 +18,7 @@
       <input
         ref="fileInputRef"
         type="file"
-        accept="image/*"
+        accept=".png,.jpg,.jpeg,image/png,image/jpeg"
         class="hidden"
         @change="onFileChange"
       />
@@ -31,18 +31,22 @@
           class="w-full h-full object-contain"
         />
         <!-- Overlay on hover -->
-        <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center gap-2">
-          <UploadIcon class="w-8 h-8 text-white" />
-          <p class="text-white text-sm font-medium">Ganti Gambar</p>
+        <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center gap-2">
+          <div class="bg-[#38DBFF] p-3 brutal-border flex flex-col items-center gap-2 transform -rotate-2">
+            <UploadIcon class="w-8 h-8 text-black" />
+            <p class="text-black text-sm font-black uppercase">Ganti Gambar</p>
+          </div>
         </div>
 
         <!-- Slicing indicator -->
         <div
           v-if="isSlicing"
-          class="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3"
+          class="absolute inset-0 bg-[#FF90E8]/90 flex flex-col items-center justify-center gap-4 z-10"
         >
-          <div class="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
-          <p class="text-violet-300 text-sm font-medium">Memotong gambar...</p>
+          <div class="w-12 h-12 border-4 border-black border-t-white rounded-full animate-spin" />
+          <div class="bg-white px-3 py-1 brutal-border transform rotate-2">
+            <p class="text-black text-sm font-black uppercase tracking-wider">Memotong gambar...</p>
+          </div>
         </div>
       </template>
 
@@ -51,27 +55,18 @@
         <div class="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
           <!-- Icon area -->
           <div
-            class="w-20 h-20 rounded-2xl bg-zinc-800 flex items-center justify-center transition-transform duration-300 group-hover:scale-110"
-            :class="isDragging ? 'scale-110 bg-violet-900/50' : ''"
+            class="w-20 h-20 bg-[#FF90E8] brutal-border flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-hover:rotate-6"
+            :class="isDragging ? 'scale-110 rotate-6 bg-[#38DBFF]' : ''"
           >
-            <UploadIcon class="w-9 h-9 text-zinc-400 group-hover:text-violet-400 transition-colors" :class="isDragging ? 'text-violet-400' : ''" />
+            <UploadIcon class="w-10 h-10 text-black" />
           </div>
 
           <div>
-            <p class="text-zinc-200 font-semibold text-base mb-1">
-              {{ isDragging ? 'Lepaskan untuk upload' : 'Drop gambar di sini' }}
+            <p class="text-black font-black text-lg mb-1 uppercase tracking-tight">
+              {{ isDragging ? 'Lepaskan!' : 'Drop gambar di sini' }}
             </p>
-            <p class="text-zinc-500 text-sm">atau klik untuk pilih file</p>
-            <p class="text-zinc-600 text-xs mt-2">PNG, JPG, WEBP • Disarankan landscape lebar</p>
-          </div>
-
-          <!-- Format hint -->
-          <div class="flex gap-2 flex-wrap justify-center">
-            <span
-              v-for="fmt in ['PNG', 'JPG', 'WEBP']"
-              :key="fmt"
-              class="px-2 py-0.5 bg-zinc-800 rounded text-zinc-500 text-xs font-mono"
-            >{{ fmt }}</span>
+            <p class="text-black font-bold text-sm uppercase">atau klik untuk pilih file</p>
+            <p class="text-black font-semibold text-[11px] mt-2 bg-[#FFC72C] px-2 py-0.5 brutal-border inline-block uppercase">PNG, JPG • landscape</p>
           </div>
         </div>
       </template>
@@ -80,20 +75,20 @@
     <!-- File Info -->
     <div
       v-if="uploadedFile && !isSlicing"
-      class="bg-zinc-900 rounded-xl p-3 border border-zinc-800 flex items-center gap-3"
+      class="bg-[#38DBFF] p-3 brutal-border brutal-shadow-sm flex items-center gap-3"
     >
-      <div class="w-8 h-8 rounded-lg bg-violet-500/20 flex items-center justify-center flex-shrink-0">
-        <ImageIcon class="w-4 h-4 text-violet-400" />
+      <div class="w-10 h-10 bg-white brutal-border flex items-center justify-center flex-shrink-0">
+        <ImageIcon class="w-5 h-5 text-black" />
       </div>
       <div class="flex-1 min-w-0">
-        <p class="text-zinc-200 text-sm font-medium truncate">{{ uploadedFile.name }}</p>
-        <p class="text-zinc-500 text-xs">{{ formatFileSize(uploadedFile.size) }}</p>
+        <p class="text-black text-sm font-black truncate uppercase">{{ uploadedFile.name }}</p>
+        <p class="text-black font-bold text-xs">{{ formatFileSize(uploadedFile.size) }}</p>
       </div>
       <button
         @click.stop="clearFile"
-        class="w-6 h-6 rounded-full bg-zinc-800 hover:bg-red-500/20 flex items-center justify-center transition-colors"
+        class="w-8 h-8 bg-[#FF6B6B] brutal-border flex items-center justify-center transition-transform hover:scale-110 active:scale-95"
       >
-        <XIcon class="w-3 h-3 text-zinc-500 hover:text-red-400" />
+        <XIcon class="w-4 h-4 text-white" />
       </button>
     </div>
   </div>
@@ -119,20 +114,20 @@ const isDragging = ref(false)
 
 // SVG icon components
 const UploadIcon = {
-  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M21 15v4H3v-4"/>
     <polyline points="17 8 12 3 7 8"/>
     <line x1="12" y1="3" x2="12" y2="15"/>
   </svg>`
 }
 const ImageIcon = {
-  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-    <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
+    <rect x="3" y="3" width="18" height="18"/><circle cx="8.5" cy="8.5" r="1.5"/>
     <polyline points="21 15 16 10 5 21"/>
   </svg>`
 }
 const XIcon = {
-  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4">
     <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
   </svg>`
 }

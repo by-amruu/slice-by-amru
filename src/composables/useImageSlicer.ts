@@ -1,34 +1,11 @@
 import { ref } from 'vue'
-import type { GridSlice } from '@/types'
+import type { GridSlice, DpiOption, ImageFormat } from '@/types'
 
 /**
- * Composable untuk memotong gambar besar menjadi grid 3 kolom
- * menggunakan HTML Canvas API.
- *
- * ─── Analisis Root Cause Kualitas Turun ───────────────────────────────────
- *
- * [1] UPSCALING PAKSA  ← penyebab utama pecah/blur
- *     Sebelumnya canvas selalu 1080×1440 terlepas ukuran sumber.
- *     Jika sumber per-kolom < 1080px (mis. gambar total 1080px → 360px/kolom),
- *     drawImage menginterpolasi dari 360→1080 = 3× upscale = artefak blur.
- *     FIX: output canvas = min(srcCellW, 1080), tidak pernah upscale.
- *
- * [2] JPEG QUALITY 0.93  ← kompresi tambahan
- *     Browser decode JPEG sumber → re-encode 0.93 = lossy ganda.
- *     FIX: quality 1.0 (maksimum, hampir lossless untuk canvas JPEG).
- *
- * [3] DPI METADATA HILANG  ← terlihat "kecil" / blur di viewer
- *     canvas.toDataURL menghasilkan JFIF dengan density=1 (≈72 DPI).
- *     Viewer/OS menampilkan gambar berdasarkan DPI, bukan piksel.
- *     1080px @ 72 DPI = 15 inci lebar → terlihat kasar.
- *     FIX: Inject DPI 150 langsung ke JFIF APP0 segment (byte manipulation).
- *
- * ─── Standar Minimum Output ──────────────────────────────────────────────
- *     150 DPI @ 4"×5.33" (Instagram portrait) = 600 × 800 px minimum/cell.
- *     Untuk 1080px/cell @ 150 DPI = gambar sumber TOTAL min 3240px lebar.
- *     Jika sumber < 3240px, output akan di bawah 1080px/cell (tanpa upscale).
+ * Composable untuk memotong gambar besar menjadi grid custom kolom dan baris
+ * (misal: 3 kolom × 1 baris untuk feed sejajar, atau 3 kolom × N baris).
+ * Menggunakan HTML Canvas API.
  */
-
 export function useImageSlicer() {
   const slices = ref<GridSlice[]>([])
   const isSlicing = ref(false)
@@ -38,7 +15,7 @@ export function useImageSlicer() {
 
   /** Target maksimum per cell (jangan pernah upscale melebihi ini) */
   const MAX_OUTPUT_W = 1080
-  const OUTPUT_RATIO = 1440 / 1080  // tinggi/lebar = 1.333...
+  const OUTPUT_RATIO = 1440 / 1080  // tinggi/lebar = 1.333... (4:5 portrait)
   /** DPI yang akan diinjeksi ke metadata JPEG */
   const TARGET_DPI = 150
 
@@ -81,18 +58,6 @@ export function useImageSlicer() {
 
   /**
    * Inject DPI 150 ke JFIF APP0 segment dari JPEG dataURL.
-   *
-   * Struktur JFIF APP0 (dimulai offset 0):
-   *   [0-1]  FF D8     — SOI
-   *   [2-3]  FF E0     — APP0 marker
-   *   [4-5]  00 10     — length (16)
-   *   [6-10] 4A 46 49 46 00 — "JFIF\0"
-   *   [11]   01        — major version
-   *   [12]   01        — minor version
-   *   [13]   units     — 0=aspect, 1=DPI, 2=DPCM  ← set 0x01
-   *   [14-15] xDensity — X pixels per unit          ← set dpi
-   *   [16-17] yDensity — Y pixels per unit          ← set dpi
-   *   [18-19] thumbnail WH (0,0)
    */
   function injectJpegDpi(dataUrl: string, dpi: number): string {
     const b64 = dataUrl.split(',')[1]
@@ -123,9 +88,86 @@ export function useImageSlicer() {
     return 'data:image/jpeg;base64,' + btoa(result)
   }
 
+  /**
+   * Inject DPI ke PNG metadata dengan menyisipkan chunk pHYs (pixels per meter).
+   */
+  function injectPngDpi(dataUrl: string, dpi: number): string {
+    const b64 = dataUrl.split(',')[1]
+    const binary = atob(b64)
+    const len = binary.length
+    const bytes = new Uint8Array(len)
+    for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i)
+
+    // Cek header PNG (\x89PNG\r\n\x1a\n)
+    if (bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4E || bytes[3] !== 0x47) {
+      return dataUrl
+    }
+
+    // Hitung PPM (pixels per meter) dari DPI: 1 inch = 0.0254 m
+    const ppm = Math.round(dpi / 0.0254)
+
+    // pHYs chunk length (9 bytes data: 4-byte X, 4-byte Y, 1-byte unit=1)
+    const chunkData = new Uint8Array(9)
+    chunkData[0] = (ppm >> 24) & 0xFF
+    chunkData[1] = (ppm >> 16) & 0xFF
+    chunkData[2] = (ppm >> 8) & 0xFF
+    chunkData[3] = ppm & 0xFF
+    chunkData[4] = (ppm >> 24) & 0xFF
+    chunkData[5] = (ppm >> 16) & 0xFF
+    chunkData[6] = (ppm >> 8) & 0xFF
+    chunkData[7] = ppm & 0xFF
+    chunkData[8] = 0x01 // unit: meter
+
+    // CRC32 calculation for pHYs chunk
+    const chunkType = [0x70, 0x48, 0x59, 0x73] // 'pHYs'
+    const crcData = new Uint8Array(4 + 9)
+    crcData.set(chunkType, 0)
+    crcData.set(chunkData, 4)
+
+    // CRC32 table
+    let crc = 0xFFFFFFFF
+    for (let i = 0; i < crcData.length; i++) {
+      let byte = crcData[i]
+      crc ^= byte
+      for (let j = 0; j < 8; j++) {
+        crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0)
+      }
+    }
+    crc = (crc ^ 0xFFFFFFFF) >>> 0
+
+    // Complete pHYs chunk (4-byte length, 4-byte type, 9-byte data, 4-byte CRC)
+    const physChunk = new Uint8Array(4 + 4 + 9 + 4)
+    physChunk[0] = 0; physChunk[1] = 0; physChunk[2] = 0; physChunk[3] = 9; // length = 9
+    physChunk.set(chunkType, 4)
+    physChunk.set(chunkData, 8)
+    physChunk[17] = (crc >> 24) & 0xFF
+    physChunk[18] = (crc >> 16) & 0xFF
+    physChunk[19] = (crc >> 8) & 0xFF
+    physChunk[20] = crc & 0xFF
+
+    // Cari posisi IHDR chunk (dimulai offset 8)
+    const ihdrEnd = 33
+    const newBytes = new Uint8Array(len + physChunk.length)
+    newBytes.set(bytes.subarray(0, ihdrEnd), 0)
+    newBytes.set(physChunk, ihdrEnd)
+    newBytes.set(bytes.subarray(ihdrEnd), ihdrEnd + physChunk.length)
+
+    const CHUNK = 8192
+    let result = ''
+    for (let i = 0; i < newBytes.length; i += CHUNK) {
+      result += String.fromCharCode(...newBytes.subarray(i, Math.min(i + CHUNK, newBytes.length)))
+    }
+    return 'data:image/png;base64,' + btoa(result)
+  }
+
   // ─── Main slicing function ───────────────────────────────────────────────
 
-  async function sliceImage(file: File) {
+  async function sliceImage(
+    file: File,
+    targetDpi: DpiOption = 150,
+    targetFormat: ImageFormat = 'jpg',
+    mode: 'split' | 'slide' = 'split'
+  ) {
     isSlicing.value = true
     error.value = null
     resolutionWarning.value = null
@@ -133,41 +175,104 @@ export function useImageSlicer() {
 
     try {
       const img = await loadImage(file)
-      const cols = 3
-
-      // Lebar per kolom dari sumber
-      const srcCellW = Math.floor(img.width / cols)
-      // Tinggi sumber ideal per baris (proporsional dengan output ratio)
-      const srcCellH = Math.round(srcCellW * OUTPUT_RATIO)
-
-      // ── FIX [1]: Tentukan output size tanpa upscale ──────────────────
-      // Jika sumber per kolom < 1080 → output lebih kecil dari 1080
-      // (upscale = tidak pernah terjadi)
-      const actualOutW = Math.min(srcCellW, MAX_OUTPUT_W)
-      const actualOutH = Math.round(actualOutW * OUTPUT_RATIO)
-
-      // Peringatan resolusi rendah
-      if (srcCellW < MAX_OUTPUT_W) {
-        const minSrcTotal = MAX_OUTPUT_W * cols // 3240px
-        resolutionWarning.value =
-          `Resolusi sumber kurang (${img.width}px total, perlu min ${minSrcTotal}px). ` +
-          `Output: ${actualOutW}×${actualOutH}px/cell ` +
-          `(${Math.round((actualOutW / MAX_OUTPUT_W) * 100)}% dari 1080px target)`
-      }
-
-      const rows = Math.ceil(img.height / srcCellH)
       const result: GridSlice[] = []
 
-      for (let row = 0; row < rows; row++) {
+      if (mode === 'split') {
+        // ── Mode Image Splitting (Grid Feed IG) ──
+        // Batas kolom paten: persis 3 kolom (tidak bisa diubah)
+        const cols = 3
+
+        // Dimensi target output per cell: 1080 × 1440 px
+        const actualOutW = MAX_OUTPUT_W // 1080
+        const actualOutH = 1440
+
+        // Baris auto-nyesuaikan dengan tinggi gambar, wajib berbasis kelipatan 1440px
+        // Jika gambar tinggi 1440px -> 1 baris, 2880px -> 2 baris, dst.
+        const rows = Math.max(1, Math.round(img.height / 1440))
+
+        // Ukuran sumber per grid cell:
+        const srcCellW = Math.floor(img.width / cols)
+        const srcCellH = Math.floor(img.height / rows)
+
+        if (img.width < 3240 || img.height < rows * 1440) {
+          resolutionWarning.value =
+            `Resolusi gambar sumber (${img.width}×${img.height}px) disarankan minimal 3240×${rows * 1440}px ` +
+            `agar tajam di 1080×1440px per potongan.`
+        }
+
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            const srcX = col * srcCellW
+            const srcY = row * srcCellH
+
+            const availW = Math.min(srcCellW, img.width - srcX)
+            const availH = Math.min(srcCellH, img.height - srcY)
+            if (availW <= 0 || availH <= 0) continue
+
+            const canvas = document.createElement('canvas')
+            canvas.width = actualOutW
+            canvas.height = actualOutH
+
+            const ctx = canvas.getContext('2d')!
+            ctx.imageSmoothingEnabled = true
+            ctx.imageSmoothingQuality = 'high'
+
+            ctx.fillStyle = '#000000'
+            ctx.fillRect(0, 0, actualOutW, actualOutH)
+
+            const { cx, cy, cw, ch } = coverCrop(availW, availH, actualOutW, actualOutH)
+
+            ctx.drawImage(
+              img,
+              srcX + cx, srcY + cy,
+              cw, ch,
+              0, 0, actualOutW, actualOutH
+            )
+
+            let dataUrl = ''
+            if (targetFormat === 'png') {
+              const rawDataUrl = canvas.toDataURL('image/png')
+              dataUrl = injectPngDpi(rawDataUrl, targetDpi)
+            } else {
+              const rawDataUrl = canvas.toDataURL('image/jpeg', 1.0)
+              dataUrl = injectJpegDpi(rawDataUrl, targetDpi)
+            }
+
+            result.push({
+              id: `slice-${row}-${col}`,
+              dataUrl,
+              row,
+              col,
+              index: row * cols + col,
+            })
+          }
+        }
+      } else {
+        // ── Mode Slicer Slide Feeds (Carousel Horizontal Sambung) ──
+        // Jumlah slide auto-nyesuaikan potongan slide (kelipatan 1080 piksel lebar)
+        // Dimensi per slide: 1080 × 1440 px
+        const actualOutW = MAX_OUTPUT_W // 1080
+        const actualOutH = 1440
+
+        // Auto hitung total slide dari lebar gambar (kelipatan 1080px)
+        const cols = Math.max(1, Math.round(img.width / 1080))
+        const srcCellW = Math.floor(img.width / cols)
+        const srcCellH = img.height
+
+        if (img.width < cols * 1080 || img.height < 1440) {
+          resolutionWarning.value =
+            `Resolusi gambar sumber (${img.width}×${img.height}px) disarankan minimal ${cols * 1080}×1440px ` +
+            `untuk hasil ${cols} slide maksimal.`
+        }
+
         for (let col = 0; col < cols; col++) {
           const srcX = col * srcCellW
-          const srcY = row * srcCellH
+          const srcY = 0
 
           const availW = Math.min(srcCellW, img.width - srcX)
-          const availH = Math.min(srcCellH, img.height - srcY)
+          const availH = img.height
           if (availW <= 0 || availH <= 0) continue
 
-          // Canvas di actual output size (tidak pernah lebih besar dari sumber)
           const canvas = document.createElement('canvas')
           canvas.width = actualOutW
           canvas.height = actualOutH
@@ -179,29 +284,30 @@ export function useImageSlicer() {
           ctx.fillStyle = '#000000'
           ctx.fillRect(0, 0, actualOutW, actualOutH)
 
-          // Cover crop: ambil region proporsional dari tengah
           const { cx, cy, cw, ch } = coverCrop(availW, availH, actualOutW, actualOutH)
 
-          // drawImage: source proporsional → dest (sama ukuran atau downscale, tidak upscale)
           ctx.drawImage(
             img,
-            srcX + cx, srcY + cy,    // source origin (setelah cover crop)
-            cw, ch,                   // source size (proporsional)
-            0, 0, actualOutW, actualOutH  // dest (canvas size)
+            srcX + cx, srcY + cy,
+            cw, ch,
+            0, 0, actualOutW, actualOutH
           )
 
-          // ── FIX [2]: JPEG quality 1.0 (lossless max) ─────────────────
-          const rawDataUrl = canvas.toDataURL('image/jpeg', 1.0)
-
-          // ── FIX [3]: Inject DPI 150 ke JFIF metadata ─────────────────
-          const dataUrl = injectJpegDpi(rawDataUrl, TARGET_DPI)
+          let dataUrl = ''
+          if (targetFormat === 'png') {
+            const rawDataUrl = canvas.toDataURL('image/png')
+            dataUrl = injectPngDpi(rawDataUrl, targetDpi)
+          } else {
+            const rawDataUrl = canvas.toDataURL('image/jpeg', 1.0)
+            dataUrl = injectJpegDpi(rawDataUrl, targetDpi)
+          }
 
           result.push({
-            id: `slice-${row}-${col}`,
+            id: `slide-0-${col}`,
             dataUrl,
-            row,
+            row: 0,
             col,
-            index: row * cols + col,
+            index: col,
           })
         }
       }

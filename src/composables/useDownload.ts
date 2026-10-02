@@ -48,10 +48,11 @@ export function useDownload() {
       for (let i = 0; i < total; i++) {
         const slice = slices[i]
         const blob = dataUrlToBlob(slice.dataUrl)
-        // Nama file: grid_row1_col1.jpg (1-indexed, dibaca dari kiri atas)
+        const ext = blob.type.includes('png') ? 'png' : 'jpg'
+        // Nama file: grid_row01_col01.png / .jpg (1-indexed)
         const row = slice.row + 1
         const col = slice.col + 1
-        const filename = `${baseName}_row${String(row).padStart(2, '0')}_col${String(col).padStart(2, '0')}.jpg`
+        const filename = `${baseName}_row${String(row).padStart(2, '0')}_col${String(col).padStart(2, '0')}.${ext}`
         folder.file(filename, blob)
         downloadProgress.value = Math.round(((i + 1) / total) * 80)
       }
@@ -63,6 +64,9 @@ export function useDownload() {
           downloadProgress.value = 80 + Math.round(meta.percent * 0.2)
         }
       )
+
+      // Synthesize a brief delay so GSAP download animation can shine smoothly
+      await new Promise((res) => setTimeout(res, 1200))
 
       // Trigger download
       const url = URL.createObjectURL(zipBlob)
@@ -76,6 +80,8 @@ export function useDownload() {
 
       downloadProgress.value = 100
       downloadStatus.value = 'done'
+      window.dispatchEvent(new CustomEvent('show-toast', { detail: { message: 'Download berhasil (ZIP)!', type: 'success' } }))
+      
       setTimeout(() => {
         downloadStatus.value = 'idle'
         downloadProgress.value = 0
@@ -83,6 +89,7 @@ export function useDownload() {
     } catch (e) {
       console.error('[useDownload]', e)
       downloadStatus.value = 'error'
+      window.dispatchEvent(new CustomEvent('show-toast', { detail: { message: 'Download gagal, coba lagi.', type: 'error' } }))
       setTimeout(() => { downloadStatus.value = 'idle' }, 3000)
     }
   }

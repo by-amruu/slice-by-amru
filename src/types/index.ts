@@ -8,6 +8,12 @@ export interface GridSlice {
   index: number
 }
 
+export type DpiOption = 72 | 100 | 150
+
+export type ImageFormat = 'jpg' | 'png'
+
+export type SlicerMode = 'split' | 'slide'
+
 export type CropRatio = '1:1' | '4:5'
 
 export type PreviewTab = 'feed' | 'reels'
